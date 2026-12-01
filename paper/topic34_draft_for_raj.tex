@@ -1,0 +1,19 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{booktabs,amsmath,amssymb,longtable}
+\title{Recompute Budgets vs.\ User Wait in Overloaded LLM Serving\\[2pt]\large Draft: Section 2 (the gate and its bound), Results, full cell table}
+\author{Harshul Jain}
+\date{1 December 2026}
+\begin{document}
+\maketitle
+\setcounter{section}{1}
+\section{The gate}
+\input{section2_standalone.tex}
+\setcounter{section}{3}
+\input{results_section.tex}
+\appendix
+\section{Full cell table}
+\input{appendix_table.tex}
+
+\noindent{\footnotesize $^\dagger$ The original chat cells (C\_*) used a capacity estimate that was 2$\times$ too high; they are superseded by the Cm\_* cells at the measured capacity.}
+\end{document}
