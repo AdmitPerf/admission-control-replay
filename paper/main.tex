@@ -1,0 +1,149 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,amsmath,amssymb,longtable}
+\usepackage[hidelinks]{hyperref}
+\title{Admission without Knowing the Length:\\ A Recompute Budget Is Cheap to Hold, and Not What Users Feel}
+\author{Harshul Jain and the Vizuara Research Team\\ Vizuara AI Labs}
+\date{Draft, 1 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A request's KV memory grows as it decodes, and its output length is unknown when it is admitted. When memory runs
+out, the engine evicts a request and later rebuilds it. We test a gate in front of an unmodified engine that tunes its
+memory headroom from the measured rebuild time, so that rebuild work stays within a stated budget without predicting
+lengths, and we ask whether one setting of it works on every trace and load, as no fixed watermark can promise. On
+Qwen3-8B on one L40S, with vLLM and SGLang, the answer is no, and the reason is what the budget measures. Rebuilds cost
+little GPU time (2--4\% for stock vLLM, under 0.3\% on SGLang), but users feel the wait: scored by \emph{hold}, the
+time a request spends at the door, in the engine's queue and paused after an eviction, stock vLLM's p99 is 200--470\,s.
+Overload takes a different form on each engine: vLLM evicts, while SGLang and a chat trace queue and give up. Under a
+decision rule fixed before the runs, neither the gate nor any fixed watermark is close to the best arm in all five
+settings. At 4$\times$ capacity, five arrival seeds move an arm by up to 20 good requests against one request of A/A
+noise, reverse the order of the arms, and push the gate over its own budget on every seed. We release the replay
+harness and an offline hold-time scorer.
+\end{abstract}
+
+\section{Introduction}
+A serving engine admits a request knowing its prompt but not how long its answer will be. Every decoded token adds to
+the request's KV cache, so a batch that fits at admission can outgrow memory later. Engines then evict a running
+request and rebuild it when memory frees up. Rules for admission under unknown lengths either project future memory
+from a length distribution~\cite{pastfuture,cheng}, assume a restart penalty~\cite{ao2,feng}, or adapt a budget from
+feedback~\cite{basin}. Jaillet et al.\ show that no deterministic online rule has a constant competitive ratio under
+arbitrary arrivals~\cite{jaillet}.
+
+We test the simplest feedback answer. A gate in front of an unmodified engine raises its headroom when measured rebuild
+time runs above a budget $\alpha$ of GPU time and lowers it otherwise (Section~\ref{sec:gate}). The budget can be
+guaranteed in the long run, because it is a statement about measured work. The question that makes the gate worth
+having is whether \emph{one} setting of it is close to the best fixed watermark on every trace and load, where any
+single watermark must be wrong somewhere. We fixed that question and its decision rule before the runs.
+
+Our findings:
+\begin{itemize}
+\item \textbf{The budget measures the wrong thing.} Stock vLLM spends only 2--4\% of GPU time rebuilding, because it
+evicts its newest request and keeps generated tokens; SGLang spends under 0.3\%. The cost users see is waiting: stock
+vLLM's p99 hold is 216\,s at 2.5$\times$ capacity. A mean-TPOT goodput rule hides this and ranks stock above the gate;
+scoring by hold reverses the order.
+\item \textbf{Overload looks different on each engine.} On the same trace, vLLM evicts 23\% of requests; SGLang
+evicts 8\% and lets 38\% give up before a first token. On a chat trace, overload is queueing on vLLM too. A gate helps
+only where evictions dominate.
+\item \textbf{Neither claim holds.} No fixed watermark is close to the gate in all five settings, and the gate is not
+close to the best watermark in all of them.
+\item \textbf{At heavy overload, arrivals decide more than policy.} At 4$\times$, five arrival seeds move an arm by
+5--20 good requests against one request of A/A noise, and no paired gap between arms excludes zero. The gate exceeds
+its own budget on every seed.
+\item \textbf{Capacity must be measured.} A capacity formula that takes the smaller of a KV limit and a prefill limit
+overestimates chat capacity by 2$\times$; a stepped-rate probe under a pre-stated rule fixes it.
+\end{itemize}
+
+\section{The gate and its bound}
+\label{sec:gate}
+\input{section2_main.tex}
+
+\section{Setup}
+\label{sec:setup}
+\paragraph{Engines and traces.} Qwen3-8B on one NVIDIA L40S, with the KV cache fixed at 190{,}000 tokens, prefix
+caching off and at most 256 running sequences, on vLLM~0.32.0~\cite{vllm} and SGLang~0.5.21~\cite{sglang}, both
+unmodified behind the same proxy. Requests come from the public Qwen-Bailian traces~\cite{bailian}: the
+\emph{thinking} trace, restricted to the 622 requests whose output is at least 2{,}000 tokens, and a 1{,}500-request
+\emph{chat} trace. Outputs are clipped at 16{,}000 tokens and forced to the trace length; only the known-length arm
+reads that length. Every admission decision goes through AdmitPerf's policy interface and decision log~\cite{admitperf}.
+
+\paragraph{Arms.} Stock (the engine alone); the gate with $\alpha = 1\%$; fixed watermarks that keep 10\% or 20\% of
+$C$ free (wm10, wm20); and, on the thinking trace, a known-length gate that admits only if the projected peak memory
+of the running requests fits in $C$.
+
+\paragraph{Loads and cells.} Arrivals are Poisson at 2.5$\times$ and 4$\times$ capacity, plus a surge (1$\times$ for
+300\,s, 4$\times$ for 300\,s, then 1$\times$). Each cell runs 1{,}260\,s and counts requests that arrive in the first
+720\,s. Thinking capacity is the rate at which KV binds; chat capacity was measured (Section~\ref{sec:results}).
+
+\paragraph{Hold and goodput.} For each request, \emph{hold} adds the wait at the door, the wait in the engine's own
+queue before the first token, and every pause after an eviction until the next token. Back-to-back evictions with no
+token between them merge into one pause. A request is \emph{good} if it finishes with hold at most 5\,s. A request
+that has no first token after 30\,s \emph{gives up} and counts against its arm. The scorer works offline from the
+engine's eviction log and per-token timestamps, and writes AdmitPerf request records.
+
+\paragraph{Decision rule.} Fixed before the runs: if one fixed watermark (the same in every setting) is within 5\% of
+the gate on goodput and no more than 5\% worse on p90 hold in all five settings (thinking 2.5$\times$, 4$\times$ and
+surge; chat 2.5$\times$ and 4$\times$), a fixed watermark is enough. If instead the gate is within 5\% of the best
+watermark in every setting while each fixed watermark misses at least one, the gate generalizes. Otherwise, neither.
+
+\input{results_main.tex}
+
+\section{Related work}
+\paragraph{Eviction cost and victim choice.} Stint names repeated eviction and rebuild ``KV thrashing'' and fixes it
+inside the engine~\cite{stint}; it finds that more than a fifth of reasoning requests stall for over a minute, which
+our hold numbers confirm from the admission side. PreemptBench and BidKV compare victim-choice rules on vLLM and
+SGLang~\cite{preemptbench,bidkv}; PreemptBench also finds that a length oracle buys little, as our known-length arm
+does. Llumnix measures the latency cost of preemption and migrates requests~\cite{llumnix}.
+
+\paragraph{Admission with unknown lengths.} Past-Future projects remaining lengths and admits only if no eviction
+follows~\cite{pastfuture}; Cheng et al.\ reserve a length quantile under an assumed preemption penalty~\cite{cheng};
+Basin adapts an admission budget from cache-hit feedback on SGLang, without a stated bound~\cite{basin}. A recent
+review finds that no two of 16 admission-primary papers share a baseline set~\cite{survey}; we report stock, two
+watermarks and a known-length ceiling on two engines.
+
+\paragraph{Theory.} Ao et al.\ show that myopic admission can fall into eviction limit cycles under restart
+semantics~\cite{ao2}; GSA bounds the competitive ratio under kill-and-restart~\cite{feng}; Jaillet et al.\ give lower
+bounds for online KV scheduling~\cite{jaillet}. Our bound reuses the virtual-queue argument of adaptive conformal
+inference~\cite{gibbs}.
+
+\section{Limitations}
+One model, one GPU type and one engine version each. The SGLang results cover the thinking trace at 2.5$\times$ only.
+Seeds: five per arm at thinking 4$\times$, one elsewhere; the A/A repeat bounds run noise but not arrival noise, so
+the one-seed settings rank arms only where gaps are large. p90 hold sits at the 30\,s give-up limit in most cells; p99
+was added after seeing results. The bound covers the rebuild time the gate measures, and only in the long run. Our
+explanation of the gate's overshoot at 4$\times$ is not yet tested directly.
+
+\section{Conclusion}
+A recompute budget is easy to state and to bound, but on modern engines rebuild work is a small share of GPU time and
+the cost of overload is the wait users see, whose form depends on the engine. Admission rules should be scored by
+hold, including the engine's queue and requests that give up; capacity should be measured, not derived; and under
+heavy overload, comparisons between rules need many arrival seeds.
+
+\begin{thebibliography}{99}\small
+\bibitem{admitperf} AdmitPerf: a dependency-free admission layer for LLM serving. GitHub repository, MIT licence.
+\bibitem{ao2} R.~Ao, J.~Dong, G.~Luo, D.~Simchi-Levi. Service-induced congestion in memory-constrained LLM serving. arXiv:2606.15555, 2026.
+\bibitem{basin} C.~Lu, B.~Zhou, Y.~Lin, D.~Ustiugov. When cache pressure becomes a trap: Metastability in agent serving. arXiv:2611.02543, 2026.
+\bibitem{bidkv} BidKV. SC26, 2026. \emph{[TODO: full author list]}
+\bibitem{cheng} J.~Cheng, D.~T.~Do, D.~T.~Nguyen. Robust KV cache management for LLM serving under output token length uncertainty. arXiv:2607.16892, IEEE IC2E 2026.
+\bibitem{feng} Y.~Feng, Z.~Yang, Y.~Zhang. Competitive non-clairvoyant KV-cache scheduling for LLM inference. arXiv:2601.22996, 2026.
+\bibitem{gibbs} I.~Gibbs, E.~Cand\`es. Adaptive conformal inference under distribution shift. NeurIPS 2021, arXiv:2106.00170.
+\bibitem{jaillet} P.~Jaillet, J.~Jiang, K.~Mellou, M.~Molinaro et al. Online scheduling for LLM inference with KV cache constraints. arXiv:2502.07115, 2025.
+\bibitem{survey} H.~Jain, Sah, Sah, Khatri, Sah. Admission control for LLM inference serving: A systematic review. Preprints.org, doi:10.20944/preprints202611.1079.v1, 2026. \emph{[TODO: co-author initials]}
+\bibitem{llumnix} B.~Sun et al. Llumnix: Dynamic scheduling for large language model serving. OSDI 2024.
+\bibitem{pastfuture} R.~Gong, S.~Bai, S.~Wu, Y.~Fan et al. Past-Future scheduler for LLM serving under SLA guarantees. ASPLOS 2025, arXiv:2507.10150.
+\bibitem{preemptbench} PreemptBench. EMNLP 2026 Industry Track, 2026.emnlp-industry.145. \emph{[TODO: full author list]}
+\bibitem{sglang} L.~Zheng et al. SGLang: Efficient execution of structured language model programs. NeurIPS 2024.
+\bibitem{stint} Shi, Wan, Ruan, Huang, Lin, Li. Stint. arXiv:2611.20106, 2026. \emph{[TODO: full title and initials]}
+\bibitem{vllm} W.~Kwon et al. Efficient memory management for large language model serving with PagedAttention. SOSP 2023.
+\bibitem{bailian} J.~Wang, J.~Han, X.~Wei, S.~Shen et al. KVCache cache in the wild: Characterizing and optimizing KVCache cache at a large cloud provider. USENIX ATC 2025, arXiv:2506.02634.
+\end{thebibliography}
+
+\appendix
+\section{Full cell table}
+\label{app:table}
+\input{appendix_table.tex}
+
+\noindent{\footnotesize $^\dagger$ The original chat cells (C\_*) used a capacity estimate that was 2$\times$ too
+high; the Cm\_* cells at the measured capacity replace them.}
+\end{document}

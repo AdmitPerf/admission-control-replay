@@ -1,0 +1,77 @@
+\section{Results}
+\label{sec:results}
+
+\paragraph{Run-to-run noise.} We ran the stock 2.5$\times$ thinking cell twice on each engine with identical arrivals
+(an A/A repeat). Good requests moved from 49 to 49 on SGLang and from 47 to 48 on vLLM; evicted and gave-up shares
+moved by at most one point. We therefore treat a gap of one good request as noise, and the ties at 2.5$\times$ below
+as real ties.
+
+\paragraph{Reproduction.} On Modal our vLLM stock and gate cells give 67 and 63 good requests under the original
+TPOT-based rule, against 68 and 63 in the original runs, so the two setups can be read side by side. Scoring by hold
+reverses the order (gate 51, stock 47): a 60\,s pause after an eviction averages away over thousands of tokens of
+TPOT but not in hold.
+
+\paragraph{Capacity has to be measured.} The load multipliers are relative to a capacity $\lambda_{\mathrm{cap}}$.
+Taking it as the smaller of a KV limit and a prefill limit, each measured alone, overestimates chat capacity by a
+factor of two, because prefill and decode share the GPU: at the nominal 2.5$\times$, 73--98\% of chat requests gave
+up in every arm, and we discard those cells. We instead measured capacity with a stepped-rate probe of the stock arm
+under a rule fixed before it ran: the highest step at which that step and all lower ones have at most 2\% giving up
+and TTFT p90 at most 5\,s. Chat capacity is 1.15 requests/s, half the formula. At the next step, 1.38 requests/s,
+TTFT p90 is already 8.5\,s, and from 1.6 requests/s requests give up.
+
+\paragraph{Thinking trace at 2.5$\times$ and under a surge.} Overload on vLLM shows up as evictions. Stock evicts
+23\% of requests and spends 2.6\% of GPU time rebuilding them, but its p99 hold is 216\,s. The gate (51 good), wm10
+(51) and the oracle (52) tie within noise; wm20 (46) and stock (47) are lower. In the surge (1$\times$, then
+4$\times$ for 300\,s, then 1$\times$), stock, gate and wm20 tie (49--50) and wm10 drops to 46. No fixed watermark is
+best in both settings.
+
+\paragraph{Thinking trace at 4$\times$: the arrivals decide.} With one arrival seed, wm20 leads (51) and the gate
+falls to stock's level (36). A second seed reverses the order (gate 42, stock 41, wm10 36, wm20 33). The change of
+arrivals moves an arm by up to 18 good requests, against one request of A/A noise. 
+Over five seeds per arm (Table~\ref{tab:seeds}), wm20 has the most good requests on four seeds and the fewest on
+the second; the gate is first on the second seed and last or tied last on the other four. Within one arm, the
+arrivals move good requests by 5 (stock) to 20 (wm20), against one request of A/A noise. The mean gaps between arms are
+smaller: wm20 leads the gate by 7.6 good requests and wm10 by 4.6, both on four seeds of five, but neither paired
+95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). Under heavy overload, then, the arrival pattern moves goodput more than the choice of policy, and five
+seeds are not enough to rank the arms.
+
+\begin{table}[t]
+\centering
+\caption{Good requests at thinking 4$\times$ by arrival seed (vLLM), with each arm's rank within the seed (1 = most
+good requests; ties share a range). A/A noise: 1 request.}
+\label{tab:seeds}
+\begin{tabular}{lrrrrrrll}
+\toprule
+arm & s1 & s2 & s3 & s4 & s5 & mean & range & rank per seed \\
+\midrule
+stock & 36 & 41 & 40 & 38 & 41 & 39.2 & 36--41 & 3--4, 2, 3, 3--4, 3 \\
+gate  & 36 & 42 & 36 & 38 & 36 & 37.6 & 36--42 & 3--4, 1, 4, 3--4, 4 \\
+wm10  & 47 & 36 & 42 & 41 & 45 & 42.2 & 36--47 & 2, 3, 2, 2, 2 \\
+wm20  & 51 & 33 & 53 & 43 & 46 & 45.2 & 33--53 & 1, 4, 1, 1, 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The gate misses its own budget at 4$\times$.} On every one of the five 4$\times$ seeds the gate spends more
+than its 1\% target on rebuilds: 1.05--1.77\% of GPU time, against 3.62--4.20\% for stock. It meets the target at
+2.5$\times$ (0.79\%) and in the surge (0.50\%). The bound of Section~\ref{sec:gate} does not contradict this, because it is a
+long-run statement whose slack $C/k + \bar W + E^*$ is far larger than one cell's budget ($\alpha G \approx 12.6$\,s).
+Our reading, not yet tested directly: the gate raises its margin $h$ only after rebuild time has been measured, and at 4$\times$ the requests already
+admitted keep generating rebuilds after $h$ has closed the door. A feedback budget on rebuild work therefore does not
+hold within a cell under heavy overload; holding it would need either a predictive term or a much larger gain $k$.
+
+\paragraph{Chat at the measured capacity.} At 2.5$\times$ and 4$\times$ of 1.15 requests/s, chat overload is
+queueing, not eviction: at most 6\% of requests are evicted, and 37--41\% (2.5$\times$) and 57--66\% (4$\times$)
+give up. Stock and the gate tie (103 and 96 good); the watermarks only lose requests (wm10 101 and 86, wm20 85 and
+75), consistent with a watermark holding back memory that queued requests could have used.
+
+\paragraph{SGLang.} On the same thinking trace at 2.5$\times$, SGLang evicts 8\% of requests, against 23\% on vLLM,
+and 38\% give up before a first token. Rebuilds take under 0.3\% of GPU time in every arm, so the 1\% budget never
+binds, and all arms give 49--50 good requests, inside the A/A noise. The gate moves the wait from SGLang's queue to the
+door without shortening it.
+
+\paragraph{Pre-registered verdict.} The rule fixed before the runs asked whether one fixed watermark is within 5\% of
+the gate on goodput and p90 hold in all five settings (thinking 2.5$\times$, 4$\times$ and surge; chat 2.5$\times$ and
+4$\times$), or whether the gate is within 5\% of the best watermark in all of them. Neither holds. Because more than
+10\% of requests give up in most cells, p90 hold sits at the 30\,s limit and cannot separate the arms; we added p99
+after seeing the results, and the verdict is the same.

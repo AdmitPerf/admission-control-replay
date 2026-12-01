@@ -1,0 +1,32 @@
+\paragraph{The gate and its bound.}
+Let $W(s)$ be the rebuild time the controller measures in window $s$, $G(s)$ the GPU wall
+time of the window ($\Delta = 2$\,s, idle time included), $\alpha$ the budget and $k$ a gain. The gate admits a request
+when $\mathit{used} + \mathit{prompt} + h \le C$, where $\mathit{used}$ counts KV in use plus the prompts of requests
+sent but not yet started, and after each window it sets $h(s+1) = \max\bigl(0,\, h(s) + k(W(s) - \alpha G(s))\bigr)$.
+We assume (A1) every request fits alone, prompts and outputs are at most $P_{\max}$ and $L_{\max}$ tokens (here the
+engine's 40{,}960-token limit and the 16{,}000-token clip), and at most $n$ requests run at once ($n = 256$); and
+(A2) whenever the engine evicts, it keeps at least one resident request and that request keeps its progress and
+gains a token at every decode step. Dropping the floor and summing over $T$ windows gives
+$\sum_s W(s) \le \alpha \sum_s G(s) + (h(T{+}1) - h(1))/k$, so it remains to bound $h$. Once $h \ge C$ the gate
+admits nothing, because every prompt has at least one token, and $h$ can grow only through rebuilds among the
+requests already inside. Let $\tau$ be the last window before $T$ that started with $h < C$. In that window $h$ can
+overshoot $C$ by at most $k\bar W$, where $\bar W = \max_s W(s)$ ($\bar W \le \Delta$ if $W$ is true GPU time).
+From then on no request enters, and by (A1) and (A2) the requests inside finish with total rebuild time at most
+$E^*$, the worst case over every set of requests the gate can have let in. Hence $h(T{+}1) \le C + k\bar W + kE^*$ and
+\[
+  \sum_{s=1}^{T} W(s) \;\le\; \alpha \sum_{s=1}^{T} G(s) + \frac{C}{k} + \bar W + E^* .
+\]
+This is the virtual-queue argument of adaptive control, used for page-fault-frequency control in operating
+systems and for adaptive conformal inference~\cite{gibbs}; we claim no new proof technique. The bound holds for every
+arrival sequence and every set of lengths within the caps of (A1), on the $W$ the gate measures, not on the
+engine's true rebuild time; our two measures agreed for the gate (0.74\% against 0.72\%) but less well for stock
+(5.0\% against 4.6\%). It is a long-run statement only. $E^*$ is finite but enormous: with $n = 256$,
+$L_{\max} = 16{,}000$ and up to $C/\mathit{PF} \approx 17$\,s of rebuild per step, a safe value is of order
+$10^{7}$--$10^{8}$\,s, while a cell lasts 1{,}260\,s and its whole budget is $\alpha G \approx 12.6$\,s. Even
+$C/k + \Delta = 12$\,s, at our gain, is as large as that budget. So the bound does not explain the shares we
+measured within one cell; those are an empirical result. It also says nothing about goodput: a gate that rejects
+everything meets it. Condition (A2) holds on both engines we use. vLLM's FCFS scheduler evicts the last request in
+its running list and never the first while another runs; SGLang retracts the request with the fewest decoded
+tokens first (ties to the longest prompt) and always keeps one, which is then the request with the most decoded
+tokens. Both keep generated tokens on eviction. Requests that SGLang aborts instead of retracting add no rebuild
+time, so the bound still holds, but they count as lost in goodput.
