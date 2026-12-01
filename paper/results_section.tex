@@ -5,7 +5,7 @@
 SGLang~0.5.21 on the same harness. Each cell runs 1{,}260\,s and counts the requests that arrive in a 720\,s window.
 A request is \emph{good} if it finishes with hold at most 5\,s, where hold adds the wait at the door, the wait in the
 engine's own queue and every pause after an eviction. A request \emph{gives up} if it has no first token after 30\,s;
-it counts against its arm. Table~\ref{tab:full} lists every cell; the arms are stock, the gate ($\alpha = 1\%$),
+it counts against its arm. The full cell table lists every cell; the arms are stock, the gate ($\alpha = 1\%$),
 fixed KV watermarks at 10\% and 20\% (wm10, wm20) and an oracle that knows each output length.
 
 \paragraph{Run-to-run noise.} We ran the stock 2.5$\times$ thinking cell twice on each engine with identical arrivals
@@ -39,9 +39,7 @@ Over five seeds per arm (Table~\ref{tab:seeds}), wm20 has the most good requests
 the second; the gate is first on the second seed and last or tied last on the other four. Within one arm, the
 arrivals move good requests by 5 (stock) to 20 (wm20), against one request of A/A noise. The mean gaps between arms are
 smaller: wm20 leads the gate by 7.6 good requests and wm10 by 4.6, both on four seeds of five, but neither paired
-95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). The gate also misses its own budget at
-4$\times$ on every seed (1.05--1.77\% rebuild share against a 1\% target), because it acts only after rebuilds have
-happened. Under heavy overload, then, the arrival pattern moves goodput more than the choice of policy, and five
+95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). Under heavy overload, then, the arrival pattern moves goodput more than the choice of policy, and five
 seeds are not enough to rank the arms.
 
 \begin{table}[t]
@@ -60,6 +58,14 @@ wm20  & 51 & 33 & 53 & 43 & 46 & 45.2 & 33--53 & 1, 4, 1, 1, 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{The gate misses its own budget at 4$\times$.} On every one of the five 4$\times$ seeds the gate spends more
+than its 1\% target on rebuilds: 1.05--1.77\% of GPU time, against 3.62--4.20\% for stock. It meets the target at
+2.5$\times$ (0.79\%) and in the surge (0.50\%). The bound of Section~2 does not contradict this, because it is a
+long-run statement whose slack $C/k + \bar W + E^*$ is far larger than one cell's budget ($\alpha G \approx 12.6$\,s).
+Our reading, not yet tested directly: the gate raises its margin $h$ only after rebuild time has been measured, and at 4$\times$ the requests already
+admitted keep generating rebuilds after $h$ has closed the door. A feedback budget on rebuild work therefore does not
+hold within a cell under heavy overload; holding it would need either a predictive term or a much larger gain $k$.
 
 \paragraph{Chat at the measured capacity.} At 2.5$\times$ and 4$\times$ of 1.15 requests/s, chat overload is
 queueing, not eviction: at most 6\% of requests are evicted, and 37--41\% (2.5$\times$) and 57--66\% (4$\times$)
