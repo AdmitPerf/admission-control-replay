@@ -1,6 +1,8 @@
 \documentclass[10pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs,amsmath,amssymb,longtable}
+\usepackage{graphicx,tikz}
+\usetikzlibrary{positioning}
 \usepackage[hidelinks]{hyperref}
 \title{Admission without Knowing the Length:\\ A Recompute Budget Is Cheap to Hold, and Not What Users Feel}
 \author{Harshul Jain and the Vizuara Research Team\\ Vizuara AI Labs}
@@ -57,6 +59,8 @@ overestimates chat capacity by 2$\times$; a stepped-rate probe under a pre-state
 
 \section{The gate and its bound}
 \label{sec:gate}
+\input{fig_gate.tex}
+Figure~\ref{fig:gate} shows the gate.
 \input{section2_main.tex}
 
 \section{Setup}
@@ -87,6 +91,22 @@ the gate on goodput and no more than 5\% worse on p90 hold in all five settings 
 surge; chat 2.5$\times$ and 4$\times$), a fixed watermark is enough. If instead the gate is within 5\% of the best
 watermark in every setting while each fixed watermark misses at least one, the gate generalizes. Otherwise, neither.
 
+\input{table_main.tex}
+\begin{figure}[t]\centering
+\begin{minipage}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/rebuild_vs_hold.pdf}\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/hold_cdf.pdf}\end{minipage}
+\caption{Left: rebuild share of GPU time against p99 hold for every valid cell (circles vLLM, squares SGLang). Cells
+far below the 1\% budget still hold requests for minutes, and cells above it can have a short tail. Right: hold
+(including the engine queue) at thinking 2.5$\times$; solid vLLM, dashed SGLang. vLLM's stock tail is long pauses
+after eviction; SGLang's mass at 30\,s is requests that gave up in its queue.}
+\label{fig:hold}
+\end{figure}
+\begin{figure}[t]\centering
+\includegraphics[width=0.6\linewidth]{figs/seeds_4x.pdf}
+\caption{Good requests at thinking 4$\times$ over five arrival seeds (vLLM). The order of the arms changes from seed to
+seed by far more than the one-request A/A noise.}
+\label{fig:seeds}
+\end{figure}
 \input{results_main.tex}
 
 \section{Related work}

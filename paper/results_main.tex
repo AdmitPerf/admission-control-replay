@@ -1,6 +1,8 @@
 \section{Results}
 \label{sec:results}
 
+Table~\ref{tab:main} summarizes every valid setting and Figure~\ref{fig:hold} shows rebuild share against hold.
+
 \paragraph{Run-to-run noise.} We ran the stock 2.5$\times$ thinking cell twice on each engine with identical arrivals
 (an A/A repeat). Good requests moved from 49 to 49 on SGLang and from 47 to 48 on vLLM; evicted and gave-up shares
 moved by at most one point. We therefore treat a gap of one good request as noise, and the ties at 2.5$\times$ below
@@ -28,7 +30,7 @@ best in both settings.
 \paragraph{Thinking trace at 4$\times$: the arrivals decide.} With one arrival seed, wm20 leads (51) and the gate
 falls to stock's level (36). A second seed reverses the order (gate 42, stock 41, wm10 36, wm20 33). The change of
 arrivals moves an arm by up to 18 good requests, against one request of A/A noise. 
-Over five seeds per arm (Table~\ref{tab:seeds}), wm20 has the most good requests on four seeds and the fewest on
+Over five seeds per arm (Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}), wm20 has the most good requests on four seeds and the fewest on
 the second; the gate is first on the second seed and last or tied last on the other four. Within one arm, the
 arrivals move good requests by 5 (stock) to 20 (wm20), against one request of A/A noise. The mean gaps between arms are
 smaller: wm20 leads the gate by 7.6 good requests and wm10 by 4.6, both on four seeds of five, but neither paired

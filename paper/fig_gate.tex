@@ -1,0 +1,16 @@
+\begin{figure}[t]\centering\small
+\begin{tikzpicture}[>=stealth,node distance=6mm,b/.style={draw,rounded corners,align=center,minimum height=8mm,font=\footnotesize}]
+\node[b] (t) {trace replay\\(lengths hidden)};
+\node[b,right=of t] (q) {proxy queue};
+\node[b,right=of q] (g) {gate: admit if\\$\mathit{used}+\mathit{prompt}+h\le C$};
+\node[b,right=of g] (e) {unmodified engine\\vLLM / SGLang, $C$};
+\node[b,below=7mm of g] (c) {every 2\,s: $h\leftarrow\max(0,\,h+k(W-\alpha G))$};
+\draw[->] (t)--(q); \draw[->] (q)--(g); \draw[->] (g)--(e);
+\draw[->] (e.south) |- node[pos=0.25,right,font=\scriptsize]{$W,G$ from eviction log} (c.east);
+\draw[->] (c.north)--node[right,font=\scriptsize]{$h$}(g.south);
+\end{tikzpicture}
+\caption{The gate in front of an unmodified engine. It admits the next queued request when KV in use, its prompt and a
+headroom $h$ fit in capacity $C$; a controller raises $h$ when measured rebuild time $W$ exceeds the budget $\alpha$
+times GPU time $G$. Neither reads an output length.}
+\label{fig:gate}
+\end{figure}
