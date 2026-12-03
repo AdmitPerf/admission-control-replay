@@ -1,0 +1,13 @@
+\begin{table*}[t]\centering\small
+\caption{Good requests (hold $\le$ 5\,s, of the counted requests) and, in parentheses, p99 hold in seconds, for every valid setting. Hold includes the engine's own queue; p99 = 30\,s means the tail is requests that gave up. A/A noise is one good request. ``--'': not run.}
+\label{tab:main}
+\begin{tabular}{llrrrrrr}\toprule
+engine & setting & counted & stock & gate & wm10 & wm20 & known\\\midrule
+vLLM & thinking 2.5$\times$ & 107 & 47 (216) & 51 (157) & 51 (34) & 46 (30) & 52 (30)\\
+vLLM & thinking 4$\times$ (seed 1) & 239 & 36 (472) & 36 (80) & 47 (178) & 51 (30) & 45 (30)\\
+vLLM & thinking surge & 128 & 49 (205) & 50 (118) & 46 (69) & 50 (30) & --\\
+vLLM & chat 2.5$\times$ & 2101 & 103 (30) & 103 (30) & 101 (30) & 85 (30) & --\\
+vLLM & chat 4$\times$ & 3309 & 96 (30) & 96 (30) & 86 (30) & 75 (30) & --\\
+SGLang & thinking 2.5$\times$ & 107 & 49 (72) & 49 (72) & 50 (72) & -- & 50 (30)\\
+\bottomrule\end{tabular}
+\end{table*}
