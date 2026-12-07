@@ -1,0 +1,18 @@
+\paragraph{The rule.} Let $W(s)$ be the rebuild time the controller measures in window $s$ ($\Delta = 2$\,s), $G(s)$ the
+GPU wall time of the window, $\alpha$ the budget and $k$ a gain. The gate admits a request when
+$\mathit{used} + \mathit{prompt} + h \le C$, where $\mathit{used}$ counts KV in use plus the prompts of requests sent but
+not yet started, and after each window it sets $h(s+1) = \max\bigl(0,\, h(s) + k(W(s) - \alpha G(s))\bigr)$. It never
+reads an output length.
+
+\paragraph{What the bound promises, and what it does not.} If every request fits alone, lengths and the batch size are
+capped, and on eviction the engine keeps at least one resident request that keeps its progress (true of vLLM and SGLang),
+then for every arrival sequence
+\[
+  \textstyle\sum_{s=1}^{T} W(s) \;\le\; \alpha \sum_{s=1}^{T} G(s) + C/k + \bar W + E^* ,
+\]
+where $\bar W = \max_s W(s)$ and $E^*$ is the worst-case rebuild time of the requests the gate can have let in
+(Appendix~\ref{app:proof}). This is the virtual-queue argument of adaptive control and adaptive conformal
+inference~\citep{gibbs}; we claim no new proof technique. The bound is on the $W$ the gate measures (0.74\% against
+0.72\% of true GPU time for the gate) and is a long-run statement only: $E^*$ is of order $10^{7}$--$10^{8}$\,s while one
+cell's whole budget is $\alpha G \approx 12.6$\,s, so it does not explain the shares we measure within a cell, and it
+says nothing about goodput, since a gate that rejects everything meets it.

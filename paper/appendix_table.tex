@@ -5,16 +5,16 @@ Qwen3-8B, one L40S, 190k KV tokens, prefix caching off, 720 s counting window. \
 
 {\footnotesize\begin{longtable}{lrrrrrrrrl}\toprule
 cell & load & arm & counted & good & evicted & gave up & rebuild share & hold p99 (s) & valid\\\midrule\endhead
-C\_gate\_25 & 2.5$\times$ & gate & 4152 & 96 & 0.5\% & 75\% & 0.57\% & 30 & no$^dagger$\\
-C\_gate\_40 & 4.0$\times$ & gate & 6557 & 66 & 0.1\% & 98\% & 0.06\% & 30 & no$^dagger$\\
-C\_probe & probe & stock & 405 & 405 & 0.0\% & 0\% & 0.00\% & 2 & no$^dagger$\\
-C\_probe2 & probe & stock & 1007 & 391 & 6.7\% & 4\% & 3.11\% & 30 & no$^dagger$\\
-C\_stock\_25 & 2.5$\times$ & stock & 4152 & 96 & 1.7\% & 79\% & 1.72\% & 30 & no$^dagger$\\
-C\_stock\_40 & 4.0$\times$ & stock & 6557 & 66 & 0.1\% & 98\% & 0.13\% & 30 & no$^dagger$\\
-C\_wm10\_25 & 2.5$\times$ & wm10 & 4152 & 86 & 0.0\% & 73\% & 0.00\% & 30 & no$^dagger$\\
-C\_wm10\_40 & 4.0$\times$ & wm10 & 6557 & 66 & 0.0\% & 97\% & 0.00\% & 30 & no$^dagger$\\
-C\_wm20\_25 & 2.5$\times$ & wm20 & 4152 & 75 & 0.0\% & 73\% & 0.00\% & 30 & no$^dagger$\\
-C\_wm20\_40 & 4.0$\times$ & wm20 & 6557 & 66 & 0.0\% & 97\% & 0.00\% & 30 & no$^dagger$\\
+C\_gate\_25 & 2.5$\times$ & gate & 4152 & 96 & 0.5\% & 75\% & 0.57\% & 30 & no$^\dagger$\\
+C\_gate\_40 & 4.0$\times$ & gate & 6557 & 66 & 0.1\% & 98\% & 0.06\% & 30 & no$^\dagger$\\
+C\_probe & probe & stock & 405 & 405 & 0.0\% & 0\% & 0.00\% & 2 & no$^\dagger$\\
+C\_probe2 & probe & stock & 1007 & 391 & 6.7\% & 4\% & 3.11\% & 30 & no$^\dagger$\\
+C\_stock\_25 & 2.5$\times$ & stock & 4152 & 96 & 1.7\% & 79\% & 1.72\% & 30 & no$^\dagger$\\
+C\_stock\_40 & 4.0$\times$ & stock & 6557 & 66 & 0.1\% & 98\% & 0.13\% & 30 & no$^\dagger$\\
+C\_wm10\_25 & 2.5$\times$ & wm10 & 4152 & 86 & 0.0\% & 73\% & 0.00\% & 30 & no$^\dagger$\\
+C\_wm10\_40 & 4.0$\times$ & wm10 & 6557 & 66 & 0.0\% & 97\% & 0.00\% & 30 & no$^\dagger$\\
+C\_wm20\_25 & 2.5$\times$ & wm20 & 4152 & 75 & 0.0\% & 73\% & 0.00\% & 30 & no$^\dagger$\\
+C\_wm20\_40 & 4.0$\times$ & wm20 & 6557 & 66 & 0.0\% & 97\% & 0.00\% & 30 & no$^\dagger$\\
 Cm\_gate\_25 & 2.5$\times$ & gate & 2101 & 103 & 1.3\% & 39\% & 0.78\% & 30 & yes\\
 Cm\_gate\_40 & 4.0$\times$ & gate & 3309 & 96 & 0.9\% & 65\% & 0.60\% & 30 & yes\\
 Cm\_stock\_25 & 2.5$\times$ & stock & 2101 & 103 & 5.9\% & 41\% & 3.83\% & 30 & yes\\
