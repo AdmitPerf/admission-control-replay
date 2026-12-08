@@ -1,5 +1,5 @@
 
-Qwen3-8B, one L40S, 190k KV tokens, prefix caching off, 720 s counting window. \textbf{good} = finished requests with hold $\le$ 5 s, where hold counts door wait, engine queue and pauses after an eviction. \textbf{evicted} = share of counted requests preempted (vLLM) or retracted (SGLang) at least once. \textbf{gave up} = no first token within 30 s. \textbf{rebuild share} = GPU time spent rebuilding evicted requests. One seed unless marked AA (same arrivals repeated) or s2-s5 (arrival seeds 2-5).
+Qwen3-8B, one L40S, 190k KV tokens, prefix caching off, 720 s counting window. \textbf{good} = finished requests with hold $\le$ 5 s, where hold counts door wait, engine queue and pauses after an eviction. \textbf{evicted} = share of counted requests preempted (vLLM) or retracted (SGLang) at least once. \textbf{gave up} = no first token within 30 s. \textbf{rebuild share} = GPU time spent rebuilding evicted requests. One seed unless marked AA (same arrivals repeated) or s2--s5 (arrival seeds 2--5).
 
 \subsection*{vLLM 0.32.0 (Exp03)}
 
@@ -71,23 +71,36 @@ T\_wm10\_25 & 2.5$\times$ & wm10 & 107 & 50 & 6.5\% & 41\% & 0.22\% & 72 & yes\\
 \subsection*{Notes}
 
 \begin{itemize}
-\item The 8 seed-1 chat cells (C\_*) are invalid: the capacity estimate was 2$\times$ too high, so 73-98\% of requests gave up in every arm. The Cm\_* cells replace them, at the measured capacity.
-\item Chat at the measured capacity (Cm\_*): overload is queueing, not eviction. At most 6\% of requests are evicted, 37-41\% give up at 2.5$\times$ and 57-66\% at 4$\times$, and the median engine-inclusive hold is about 29 s in every arm. Good requests: stock and gate tie (103 at 2.5$\times$, 96 at 4$\times$); the watermarks are lower (wm10 101 and 86, wm20 85 and 75).
-\item Chat capacity, by the rule fixed before the probes: 1.15 req/s (0.5$\times$ the old formula). Probe 1 passed every step up to 1.15 req/s (no request gave up, TTFT p90 $\le$ 1.4 s). Probe 2 failed from the next step on: 1.38 req/s had TTFT p90 8.5 s, and 1.6 req/s and above had 3-46\% giving up. The Cm\_* cells rerun the 8 chat cells at 2.5$\times$ and 4$\times$ of 1.15 req/s.
+\item The 8 seed-1 chat cells (C\_*) are invalid: the capacity estimate was 2$\times$ too high, so 73--98\% of requests gave up in every arm. The Cm\_* cells replace them, at the measured capacity.
+\item Chat at the measured capacity (Cm\_*): overload is queueing, not eviction. At most 6\% of requests are evicted, 37--41\% give up at 2.5$\times$ and 57--66\% at 4$\times$, and the median engine-inclusive hold is about 29 s in every arm. Good requests: stock and gate tie (103 at 2.5$\times$, 96 at 4$\times$); the watermarks are lower (wm10 101 and 86, wm20 85 and 75).
+\item Chat capacity, by the rule fixed before the probes: 1.15 req/s (0.5$\times$ the old formula). Probe 1 passed every step up to 1.15 req/s (no request gave up, TTFT p90 $\le$ 1.4 s). Probe 2 failed from the next step on: 1.38 req/s had TTFT p90 8.5 s, and 1.6 req/s and above had 3--46\% giving up. The Cm\_* cells rerun the 8 chat cells at 2.5$\times$ and 4$\times$ of 1.15 req/s.
 \item Second seed at thinking 4$\times$ (s2, different arrivals) reverses the seed-1 order: gate 42, stock 41, wm10 36, wm20 33, against wm20 51, wm10 47, gate 36, stock 36 on seed 1. The A/A repeat (same arrivals) moves by 1 request, so at 4$\times$ the arrival seed, not run noise, drives most of the gap between arms.
-\item Five arrival seeds at thinking 4$\times$ (seed 1 plus s2-s5), good requests:
+\item Five arrival seeds at thinking 4$\times$ (seed 1 plus s2--s5): good requests, and paired differences against the gate. Ranks per seed are in Table~\ref{tab:seeds}.
 \end{itemize}
 
-{\footnotesize\begin{longtable}{lrrrrrrrrl}\toprule
-arm & s1 & s2 & s3 & s4 & s5 & mean & range & rank per seed (1 = most good) & rebuild share range\\\midrule\endhead
-stock & 36 & 41 & 40 & 38 & 41 & 39.2 & 36-41 & 3-4, 2, 3, 3-4, 3 & 3.62\%-4.20\%\\
-gate & 36 & 42 & 36 & 38 & 36 & 37.6 & 36-42 & 3-4, 1, 4, 3-4, 4 & 1.05\%-1.77\%\\
-wm10 & 47 & 36 & 42 & 41 & 45 & 42.2 & 36-47 & 2, 3, 2, 2, 2 & 1.02\%-1.99\%\\
-wm20 & 51 & 33 & 53 & 43 & 46 & 45.2 & 33-53 & 1, 4, 1, 1, 1 & 0.05\%-0.42\%\\
-\bottomrule\end{longtable}}
+\begin{center}\footnotesize
+\begin{tabular}{lrrrrrrll}
+\toprule
+arm & s1 & s2 & s3 & s4 & s5 & mean & range & rebuild share \\
+\midrule
+stock & 36 & 41 & 40 & 38 & 41 & 39.2 & 36--41 & 3.62--4.20\% \\
+gate  & 36 & 42 & 36 & 38 & 36 & 37.6 & 36--42 & 1.05--1.77\% \\
+wm10  & 47 & 36 & 42 & 41 & 45 & 42.2 & 36--47 & 1.02--1.99\% \\
+wm20  & 51 & 33 & 53 & 43 & 46 & 45.2 & 33--53 & 0.05--0.42\% \\
+\bottomrule
+\end{tabular}
 
-\noindent{\footnotesize stock - gate per seed [0, -1, 4, 0, 5]: mean +1.6, 95\% CI -1.8 to +5.0, higher in 2/5 seeds}\par
-\noindent{\footnotesize wm10 - gate per seed [11, -6, 6, 3, 9]: mean +4.6, 95\% CI -3.7 to +12.9, higher in 4/5 seeds}\par
-\noindent{\footnotesize wm20 - gate per seed [15, -9, 17, 5, 10]: mean +7.6, 95\% CI -5.3 to +20.5, higher in 4/5 seeds}\par
+\end{center}
+\begin{center}\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+paired difference & per seed (s1--s5) & mean & 95\% CI \\
+\midrule
+stock $-$ gate & $0, -1, 4, 0, 5$ & $+1.6$ & $-1.8$ to $+5.0$ \\
+wm10 $-$ gate & $11, -6, 6, 3, 9$ & $+4.6$ & $-3.7$ to $+12.9$ \\
+wm20 $-$ gate & $15, -9, 17, 5, 10$ & $+7.6$ & $-5.3$ to $+20.5$ \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-  Within an arm the seeds move good requests by 5-20, against 1 request of A/A noise. wm20 is first on 4 seeds and last on s2; the gate is first on s2 and last or tied last on the other 4. No paired 95\% interval excludes zero, so 5 seeds cannot rank the arms at 4$\times$. The gate exceeds its 1\% budget on every 4$\times$ seed (1.05-1.77\%).
+  Within an arm the seeds move good requests by 5--20, against 1 request of A/A noise. wm20 is first on 4 seeds and last on s2; the gate is first on s2 and last or tied last on the other 4. No paired 95\% interval excludes zero, so 5 seeds cannot rank the arms at 4$\times$. The gate exceeds its 1\% budget on every 4$\times$ seed (1.05--1.77\%).
