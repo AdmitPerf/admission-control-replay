@@ -93,8 +93,7 @@ watermark in every setting while each fixed watermark misses at least one, the g
 
 \input{acm/table_main.tex}
 \begin{figure*}[t]\centering
-\begin{minipage}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/rebuild_vs_hold.pdf}\end{minipage}\hfill
-\begin{minipage}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/hold_cdf.pdf}\end{minipage}
+\includegraphics[width=\linewidth]{figs/hold.pdf}
 \caption{Left: rebuild share of GPU time against p99 hold for every valid cell (circles vLLM, squares SGLang). Cells
 far below the 1\% budget still hold requests for minutes, and cells above it can have a short tail. Right: hold
 (including the engine queue) at thinking 2.5$\times$; solid vLLM, dashed SGLang. vLLM's stock tail is long pauses
