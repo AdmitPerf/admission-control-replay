@@ -1,7 +1,7 @@
 \section{Results}
 \label{sec:results}
 
-Table~\ref{tab:main} summarizes every valid setting and Figure~\ref{fig:hold} shows rebuild share against hold.
+Table~\ref{tab:main} summarizes every valid setting, Figure~\ref{fig:hold} shows rebuild share against hold, and Appendix~\ref{app:table} lists every cell, including the invalid ones.
 
 \paragraph{Run-to-run noise.} We ran the stock 2.5$\times$ thinking cell twice on each engine with identical arrivals
 (an A/A repeat). Good requests moved from 49 to 49 on SGLang and from 47 to 48 on vLLM; evicted and gave-up shares
@@ -40,7 +40,8 @@ seeds are not enough to rank the arms.
 \begin{table}[t]
 \centering
 \caption{Good requests at thinking 4$\times$ by arrival seed (vLLM), with each arm's rank within the seed (1 = most
-good requests; ties share a range). A/A noise: 1 request.}
+good requests; ties share a range). wm20 is first on four seeds and last on seed 2; the gate is first only on
+seed 2. A/A noise: 1 request.}
 \label{tab:seeds}
 \begin{tabular}{lrrrrrrll}
 \toprule
