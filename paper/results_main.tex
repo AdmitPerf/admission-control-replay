@@ -1,29 +1,28 @@
 \section{Results}
 \label{sec:results}
 
-Table~\ref{tab:main} summarizes every valid setting and Figure~\ref{fig:hold} shows rebuild share against hold.
+Table~\ref{tab:main} summarizes every valid setting, Figure~\ref{fig:hold} shows rebuild share against hold, and Appendix~\ref{app:table} lists every cell, including the invalid ones.
 
 \paragraph{Run-to-run noise.} We ran the stock 2.5$\times$ thinking cell twice on each engine with identical arrivals
-(an A/A repeat). Good requests moved from 49 to 49 on SGLang and from 47 to 48 on vLLM; evicted and gave-up shares
-moved by at most one point. We therefore treat a gap of one good request as noise, and the ties at 2.5$\times$ below
+(an A/A repeat). Good requests stayed at 49 on SGLang and moved from 47 to 48 on vLLM; evicted and gave-up shares
+moved by at most one percentage point. We therefore treat a gap of one good request as noise, and the ties at 2.5$\times$ below
 as real ties.
 
-\paragraph{Reproduction.} On Modal our vLLM stock and gate cells give 67 and 63 good requests under the original
-TPOT-based rule, against 68 and 63 in the original runs, so the two setups can be read side by side. Scoring by hold
+\paragraph{Reproduction.} Our vLLM stock and gate cells give 67 and 63 good requests under the original goodput
+rule, which uses mean time per output token (TPOT), against 68 and 63 in our earlier runs of the same cells, so the two setups can be read side by side. Scoring by hold
 reverses the order (gate 51, stock 47): a 60\,s pause after an eviction averages away over thousands of tokens of
 TPOT but not in hold.
 
 \paragraph{Capacity has to be measured.} The load multipliers are relative to a capacity $\lambda_{\mathrm{cap}}$.
-Taking it as the smaller of a KV limit and a prefill limit, each measured alone, overestimates chat capacity by a
-factor of two, because prefill and decode share the GPU: at the nominal 2.5$\times$, 73--98\% of chat requests gave
-up in every arm, and we discard those cells. We instead measured capacity with a stepped-rate probe of the stock arm
-under a rule fixed before it ran: the highest step at which that step and all lower ones have at most 2\% giving up
-and TTFT p90 at most 5\,s. Chat capacity is 1.15 requests/s, half the formula. At the next step, 1.38 requests/s,
+Taking $\lambda_{\mathrm{cap}}$ as the smaller of a KV limit and a prefill limit, each measured alone, overestimates
+chat capacity by a factor of two, because prefill and decode share the GPU: at the nominal 2.5$\times$ and 4$\times$,
+73--98\% of chat requests gave up in every arm, and we discard those cells. We instead measured capacity with a stepped-rate probe of the stock arm
+under a rule fixed before it ran: the highest step at which that step and all lower ones have at most 2\% giving up and a p90 time to first token (TTFT) of at most 5\,s. Chat capacity is 1.15 requests/s, half the formula. At the next step, 1.38 requests/s,
 TTFT p90 is already 8.5\,s, and from 1.6 requests/s requests give up.
 
 \paragraph{Thinking trace at 2.5$\times$ and under a surge.} Overload on vLLM shows up as evictions. Stock evicts
 23\% of requests and spends 2.6\% of GPU time rebuilding them, but its p99 hold is 216\,s. The gate (51 good), wm10
-(51) and the oracle (52) tie within noise; wm20 (46) and stock (47) are lower. In the surge (1$\times$, then
+(51) and the known-length arm (52) tie within noise; wm20 (46) and stock (47) are lower. In the surge (1$\times$, then
 4$\times$ for 300\,s, then 1$\times$), stock, gate and wm20 tie (49--50) and wm10 drops to 46. No fixed watermark is
 best in both settings.
 
@@ -33,14 +32,15 @@ arrivals moves an arm by up to 18 good requests, against one request of A/A nois
 Over five seeds per arm (Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}), wm20 has the most good requests on four seeds and the fewest on
 the second; the gate is first on the second seed and last or tied last on the other four. Within one arm, the
 arrivals move good requests by 5 (stock) to 20 (wm20), against one request of A/A noise. The mean gaps between arms are
-smaller: wm20 leads the gate by 7.6 good requests and wm10 by 4.6, both on four seeds of five, but neither paired
+smaller: against the gate, wm20 leads by 7.6 good requests and wm10 by 4.6, each on four seeds of five, but neither paired
 95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). Under heavy overload, then, the arrival pattern moves goodput more than the choice of policy, and five
 seeds are not enough to rank the arms.
 
 \begin{table}[t]
 \centering
 \caption{Good requests at thinking 4$\times$ by arrival seed (vLLM), with each arm's rank within the seed (1 = most
-good requests; ties share a range). A/A noise: 1 request.}
+good requests; ties share a range). wm20 is first on four seeds and last on seed 2; the gate is first only on
+seed 2. A/A noise: 1 request.}
 \label{tab:seeds}
 \begin{tabular}{lrrrrrrll}
 \toprule

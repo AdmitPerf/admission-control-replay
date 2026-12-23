@@ -1,6 +1,6 @@
 \paragraph{The rule.} Let $W(s)$ be the rebuild time the controller measures in window $s$ ($\Delta = 2$\,s), $G(s)$ the
-GPU wall time of the window, $\alpha$ the budget and $k$ a gain. The gate admits a request when
-$\mathit{used} + \mathit{prompt} + h \le C$, where $\mathit{used}$ counts KV in use plus the prompts of requests sent but
+GPU wall time of the window, $\alpha$ the budget and $k$ a gain ($C/k = 10$\,s in our runs). The gate admits a request when
+$\mathit{used} + \mathit{prompt} + h \le C$, the KV-cache capacity in tokens, where $\mathit{used}$ counts KV in use plus the prompts of requests sent but
 not yet started, and after each window it sets $h(s+1) = \max\bigl(0,\, h(s) + k(W(s) - \alpha G(s))\bigr)$. It never
 reads an output length.
 
@@ -12,7 +12,7 @@ then for every arrival sequence
 \]
 where $\bar W = \max_s W(s)$ and $E^*$ is the worst-case rebuild time of the requests the gate can have let in
 (Appendix~\ref{app:proof}). This is the virtual-queue argument of adaptive control and adaptive conformal
-inference~\citep{gibbs}; we claim no new proof technique. The bound is on the $W$ the gate measures (0.74\% against
-0.72\% of true GPU time for the gate) and is a long-run statement only: $E^*$ is of order $10^{7}$--$10^{8}$\,s while one
-cell's whole budget is $\alpha G \approx 12.6$\,s, so it does not explain the shares we measure within a cell, and it
-says nothing about goodput, since a gate that rejects everything meets it.
+inference~\citep{gibbs}; we claim no new proof technique. The bound is on the $W$ the gate measures, which in our earlier runs was 0.74\% of GPU
+time against a true 0.72\%. It is a long-run statement only: $E^*$ is of order $10^{7}$--$10^{8}$\,s, while one 1{,}260\,s
+cell's whole budget is $\alpha G \approx 12.6$\,s, so it does not explain the shares we measure within a cell. It says
+nothing about goodput either, since a gate that rejects everything meets it.
