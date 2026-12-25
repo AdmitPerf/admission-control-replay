@@ -30,7 +30,7 @@ SH, SR = load(ss, sc)
 valid = lambda n: not n.startswith("C_") and "probe" not in n
 
 # Fig 2: rebuild share vs p99 hold, every valid cell
-fig, (ax, ax2) = plt.subplots(1, 2, figsize=(5.5, 2.5))
+fig, (ax, ax2) = plt.subplots(1, 2, figsize=(5.5, 2.6))
 for H, mk, eng in ((VH, "o", "vLLM"), (SH, "s", "SGLang")):
     for n, c in H.items():
         if valid(n) and c["rebuild_share"] is not None:
@@ -41,10 +41,10 @@ for a, cl in COL.items():
 ax.scatter([], [], marker="o", color="w", edgecolor="k", label="vLLM")
 ax.scatter([], [], marker="s", color="w", edgecolor="k", label="SGLang")
 ax.axvline(1.0, ls=":", color="grey", lw=0.8)
-ax.text(1.08, 250, r"1\% budget", fontsize=7, color="grey")
+ax.text(1.08, 250, r"1\% budget", fontsize=8, color="grey")
 ax.set_xlabel(r"rebuild share of GPU time (\%)")
 ax.set_ylabel("p99 hold incl. engine queue (s)")
-ax.legend(fontsize=7, ncol=2, frameon=False, loc="upper left", handletextpad=0.2, columnspacing=0.6)
+ax.legend(fontsize=8, ncol=2, frameon=False, loc="upper left", handletextpad=0.2, columnspacing=0.6, borderaxespad=0.2)
 ax.set_title("(a) rebuild share vs p99 hold", fontsize=8)
 
 # Fig 3: CDF of engine-inclusive hold, thinking 2.5x, stock and gate on both engines
@@ -56,16 +56,16 @@ for R, eng, ls in ((VR, "vLLM", "-"), (SR, "SGLang", "--")):
         x = holds(R, f"T_{arm}_25")
         ax.step(np.maximum(x, 0.05), np.arange(1, len(x) + 1) / len(x), where="post", ls=ls, color=COL[arm], lw=1,
                 label=f"{eng} {arm}")
-ax.axvline(5, color="grey", lw=0.6, ls=":"); ax.text(5.3, 0.04, "5 s", fontsize=7, color="grey")
-ax.axvline(30, color="grey", lw=0.6, ls=":"); ax.text(32, 0.04, "30 s", fontsize=7, color="grey")
+ax.axvline(5, color="grey", lw=0.6, ls=":"); ax.text(5.3, 0.04, "5 s", fontsize=8, color="grey")
+ax.axvline(30, color="grey", lw=0.6, ls=":"); ax.text(32, 0.04, "30 s", fontsize=8, color="grey")
 ax.set_xscale("log"); ax.set_xlabel("hold incl. engine queue (s)"); ax.set_ylabel("share of requests")
-ax.legend(fontsize=7, frameon=False, ncol=1, loc="upper left", handlelength=1.5)
+ax.legend(fontsize=8, frameon=False, ncol=1, loc="upper left", handlelength=1.5, borderaxespad=0.2)
 ax.set_title(r"(b) hold at thinking 2.5$\times$", fontsize=8)
-fig.tight_layout(); fig.savefig(os.path.join(out, "hold.pdf")); plt.close(fig)
+fig.tight_layout(); fig.savefig(os.path.join(out, "hold.pdf"), bbox_inches="tight", pad_inches=0.01); plt.close(fig)
 
 # Fig 4: good requests at thinking 4x by seed
 seeds = ("", "_s2", "_s3", "_s4", "_s5")
-fig, ax = plt.subplots(figsize=(5.0, 2.3))
+fig, ax = plt.subplots(figsize=(5.5, 2.1))
 w = 0.2
 for j, arm in enumerate(("stock", "gate", "wm10", "wm20")):
     y = [VH[f"T_{arm}_40{s}"]["good_full"] for s in seeds]
@@ -79,5 +79,5 @@ ax.set_ylim(0, 62)
 ax.legend(fontsize=8, frameon=False, ncol=5, loc="upper center", bbox_to_anchor=(0.5, 1.2),
           handles=ax.get_legend_handles_labels()[0] + [plt.Line2D([], [], color="black", lw=0.6, marker="_", ms=4)],
           labels=ax.get_legend_handles_labels()[1] + [r"$\pm$1 A/A noise"])
-fig.tight_layout(); fig.savefig(os.path.join(out, "seeds_4x.pdf")); plt.close(fig)
+fig.tight_layout(); fig.savefig(os.path.join(out, "seeds_4x.pdf"), bbox_inches="tight", pad_inches=0.01); plt.close(fig)
 print("counted check", len(holds(VR, "T_stock_25")), VH["T_stock_25"]["counted"])

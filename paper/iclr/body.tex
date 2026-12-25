@@ -3,13 +3,13 @@ A natural way to judge admission policies for LLM serving is by how much GPU wor
 requests. We replay the same traces through unmodified vLLM and SGLang (Qwen3-8B, one L40S) and score every request by
 its \emph{hold}: the time it waits in front of the engine, in the engine's own queue and paused after an eviction. A
 request is \emph{good} if its hold is at most 5\,s. Two findings follow. First, users feel the wait, not the rebuild
-work. Stock vLLM spends 2.3--4.2\% of GPU time rebuilding and SGLang under 0.3\%, yet stock vLLM's p99 hold is 216\,s
+work. Stock vLLM spends \mbox{2.3--4.2\%} of GPU time rebuilding and SGLang under 0.3\%, yet stock vLLM's p99 hold is 216\,s
 at 2.5$\times$ capacity and 447--475\,s at 4$\times$. At 2.5$\times$, a goodput rule based on mean time per output token
 hides these pauses and ranks stock above a gate that limits rebuild work (67 to 63 good requests); scoring by hold
 reverses the order (gate 51, stock 47). Second, under heavy overload the arrival pattern decides more than the policy
 does: at 4$\times$, five random arrival sequences move each policy by 5--20 good requests, against one request of
 noise when a run is repeated with the same arrivals, and reorder the policies. For someone choosing a policy, this means scoring it on hold and testing it on several
-arrival patterns before trusting it on new traffic. We release the replay harness and an offline hold-time scorer.
+arrival patterns before trusting it on new traffic. We release the replay harness and offline hold-time scorer in an anonymous repository.
 \end{abstract}
 
 \section{Introduction}
@@ -28,7 +28,7 @@ headroom when measured rebuild time runs above a budget $\alpha$ of GPU time, an
 gate that knows each output length. We score each request by its hold, including the engine's own queue
 (Section~\ref{sec:setup}). We find two things.
 \begin{itemize}
-\item \textbf{Users feel the wait, not the rebuild work.} Stock vLLM spends only 2.3--4.2\% of GPU time
+\item \textbf{Users feel the wait, not the rebuild work.} Stock vLLM spends only \mbox{2.3--4.2\%} of GPU time
 rebuilding, because it evicts its newest request and keeps the tokens it has generated, so a rebuild is one prefill
 pass; SGLang spends under 0.3\%. Yet stock vLLM's p99 hold is 216\,s at 2.5$\times$ capacity. At that load, a goodput
 rule based on mean time per output token averages these pauses away and ranks stock above the gate (67 to 63 good
@@ -49,9 +49,9 @@ vLLM settings; neither does (Section~\ref{sec:results}).
 
 \section{Worked example: a recompute-budget gate}
 \label{sec:gate}
-\input{../fig_gate.tex}
 Figure~\ref{fig:gate} shows where the gate sits. It is a policy that controls rebuild work directly, so it tests
 whether rebuild work is the right thing to control. This section gives its rule and the bound it obeys.
+\input{../fig_gate.tex}
 \ifproposed\input{../section2_short.tex}\else\input{../section2_main.tex}\fi
 
 \section{Setup}
@@ -61,7 +61,7 @@ caching off and at most 256 running sequences, on vLLM~0.32.0~\citep{vllm} and S
 unmodified behind the same proxy. Requests come from the public Qwen-Bailian traces~\citep{bailian}: the
 \emph{thinking} trace, restricted to the 622 requests whose output is at least 2{,}000 tokens, and a 1{,}500-request
 \emph{chat} trace. Outputs are clipped at 16{,}000 tokens and forced to the trace length; only the known-length arm
-reads that length. Every admission decision goes through AdmitPerf's policy interface and decision log~\citep{admitperf}.
+reads that length. Every admission decision goes through one policy interface and decision log, included in the released harness~\citep{admitperf}.
 
 \paragraph{Arms.} Stock (the engine alone); the gate with $\alpha = 1\%$; fixed watermarks that keep 10\% or 20\% of
 $C$ free (wm10, wm20); and, on the thinking trace, a known-length gate that admits only if the projected peak memory
@@ -75,10 +75,10 @@ arrive in the first 720\,s. Thinking capacity is the arrival rate at which KV me
 queue before the first token, and every pause after an eviction until the next token. Back-to-back evictions with no
 token between them merge into one pause. A request is \emph{good} if it finishes with hold at most 5\,s. A request
 that has no first token after 30\,s \emph{gives up}: it is never good, and its hold is recorded as 30\,s. The scorer works offline from the
-engine's eviction log and per-token timestamps, and writes AdmitPerf request records.
+engine's eviction log and per-token timestamps, and writes one record per request.
 
 \begin{figure}[t]\centering
-\includegraphics{../figs/hold.pdf}
+\includegraphics[width=\linewidth]{../figs/hold.pdf}
 \caption{(a) Rebuild share of GPU time against p99 hold, one point per valid cell (circles vLLM, squares SGLang).
 Cells far below the 1\% budget still hold requests for minutes, and some cells above it have a p99 under a minute,
 so the budget does not track what users feel. (b) Hold, including the engine queue, at thinking 2.5$\times$; solid
@@ -87,17 +87,17 @@ longest for stock vLLM.}
 \label{fig:hold}
 \end{figure}
 \begin{figure}[t]\centering
-\includegraphics{../figs/seeds_4x.pdf}
+\includegraphics[width=\linewidth]{../figs/seeds_4x.pdf}
 \caption{Good requests per arm at thinking 4$\times$ on each of five arrival seeds (vLLM); whiskers show the
 one-request A/A noise. Which arm is tallest changes from seed to seed by far more than that noise: wm20 is tallest on
 four seeds and shortest on seed 2.}
 \label{fig:seeds}
 \end{figure}
-\input{../table_main.tex}
 \paragraph{Decision rule.} Fixed before the runs: if one fixed watermark (the same in every setting) is within 5\% of
 the gate on goodput and no more than 5\% worse on p90 hold in all five settings (thinking 2.5$\times$, 4$\times$ and
 surge; chat 2.5$\times$ and 4$\times$), a fixed watermark is enough. If instead the gate is within 5\% of the best
 watermark in every setting while each fixed watermark misses at least one, the gate generalizes. Otherwise, neither.
+\input{../table_main.tex}
 
 \input{../results_main.tex}
 
@@ -110,12 +110,12 @@ does, counts late and unfinished requests against each rule~\citep{preemptbench}
 no significant gain over evicting the newest request. We study admission instead, where our known-length arm ties the
 gate at 2.5$\times$ and trails wm20 at 4$\times$ (seed 1). BidKV picks victims by utility~\citep{bidkv}. ReentryKV
 shows that rebuild work can make vLLM unstable below capacity when victims lose much sunk work~\citep{reentrykv}; with
-stock vLLM's victim rule our rebuild share stays at 2.3--4.2\%. Downshift avoids evictions by lowering KV
+stock vLLM's victim rule our rebuild share stays at \mbox{2.3--4.2\%}. Downshift avoids evictions by lowering KV
 precision~\citep{downshift}, and Llumnix migrates requests~\citep{llumnix}.
 
 \paragraph{Admission with unknown lengths.} Past-Future projects remaining lengths and admits only if no eviction
-follows~\citep{pastfuture}; Cheng et al.\ reserve a length quantile under an assumed preemption penalty~\citep{cheng};
-Basin adapts an admission budget from cache-hit feedback on SGLang, without a stated bound~\citep{basin}. SALT admits
+follows~\citep{pastfuture}; Cheng et al.\ reserve KV per request class at a quantile of the output length that trades preemption cost against over-reservation~\citep{cheng};
+Basin reserves each session's predicted peak context against an admission budget adapted by cache hit-rate feedback, on disaggregated SGLang with HiCache, without a stated bound~\citep{basin}. SALT admits
 whole sessions on unmodified vLLM and rejects the excess rather than parking it, because parked work turns a short
 overload into a lasting backlog~\citep{salt}; our hold counts the wait at the door, so parking shows up in it. A recent
 review finds that no two of 16 admission-primary papers share a baseline set~\citep{survey}; we report stock, two
@@ -129,10 +129,19 @@ weaker agreement across metrics~\citep{lssp}. We add that, under heavy overload 
 seed of a Poisson arrival process reorders admission policies.
 
 \paragraph{Theory.} Ao et al.\ show that admission that looks only at the present can fall into repeated
-eviction cycles when evicted requests restart from scratch~\citep{ao2}; Feng et al.\ bound the competitive ratio of
-their GSA rule under the same restart model~\citep{feng}; Jaillet et al.\ give lower
+eviction cycles when evicted requests restart from scratch~\citep{ao2}; Feng et al.\ prove a constant competitive ratio
+in the offline batch setting for their GSA rule, which restarts jobs on purpose~\citep{feng}; Jaillet et al.\ give lower
 bounds for online KV scheduling~\citep{jaillet}. Our bound reuses the virtual-queue argument of adaptive conformal
 inference~\citep{gibbs}.
+
+\section{Discussion: toward a self-improving admission layer}
+The two findings suggest how an admission layer could tune itself. It would watch per-request hold, split into wait
+in front of the engine, engine queue and eviction pauses, together with give-ups and rebuild share, from the decision
+log and engine traces it already records. It would change only the admission parameters: the watermark, the budget
+$\alpha$, the gain $k$, or the choice of policy. Before applying a change, it would replay the recorded traffic under
+both the current and the proposed setting on several arrival seeds, score both by hold, and apply the change only if
+the paired gain stays positive across seeds, not merely larger than A/A noise; otherwise it would keep the current
+setting. We have not built or tested such a layer.
 
 \section{Limitations}
 We use one model, one GPU type and one version of each engine, and the SGLang results cover the thinking trace at
@@ -142,22 +151,25 @@ was added after seeing results. The bound covers the rebuild time the gate measu
 explanation of the gate's overshoot at 4$\times$ is not yet tested directly.
 
 \section{Conclusion}
-On modern engines, rebuild work is a small share of GPU time: 2.3--4.2\% for stock vLLM and under 0.3\% on SGLang. What
+On modern engines, rebuild work is a small share of GPU time: \mbox{2.3--4.2\%} for stock vLLM and under 0.3\% on SGLang. What
 users feel is the wait, which reaches minutes at p99 and takes a different form on each engine. A policy should
 therefore be judged by hold, counting the engine's queue and the requests that give up, not by the work it saves.
 Under heavy overload the arrival pattern moves results more than the choice of policy, so a policy tuned on one
 traffic shape should be tested on several before it is trusted on another, and its capacity should be measured rather
 than derived.
 
+\section*{LLM and AI agent use}
+An AI coding agent wrote most of the replay harness, scorer and analysis code, launched the GPU runs, drafted and
+edited the text and figures, and searched for related work, under the authors' direction. The authors chose the
+research question, fixed the decision rule before the runs and reviewed the paper. Every number in the paper was
+checked against the scored run outputs.
+
 \bibliography{../refs}
 \bibliographystyle{iclr2027_conference}
 
 \appendix
 \ifproposed\input{../appendix_proof.tex}\fi
-\clearpage
 \section{Full cell table}
 \label{app:table}
-{\setlength{\tabcolsep}{3pt}\input{../appendix_table.tex}}
+\input{../appendix_table.tex}
 
-\noindent{\footnotesize $^\dagger$ The original chat cells (C\_*) used a capacity estimate that was 2$\times$ too
-high; the Cm\_* cells at the measured capacity replace them. The two probes measured that capacity and are not scored as settings.}
