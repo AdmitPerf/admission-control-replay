@@ -11,7 +11,9 @@ as real ties.
 \paragraph{Reproduction.} Our vLLM stock and gate cells give 67 and 63 good requests under the original goodput
 rule, which uses mean time per output token (TPOT), against 68 and 63 in our earlier runs of the same cells, so the two setups can be read side by side. Scoring by hold
 reverses the order (gate 51, stock 47): a 60\,s pause after an eviction averages away over thousands of tokens of
-TPOT but not in hold.
+TPOT but not in hold. The order also does not depend on the 5\,s hold limit: on these cells the gate stays ahead of stock by 3--5
+good requests at every limit from 2 to 30\,s, and when the first wait and the later pauses are checked separately
+(Appendix~\ref{app:limits}).
 
 \paragraph{Capacity has to be measured.} The load multipliers are relative to a capacity $\lambda_{\mathrm{cap}}$.
 Taking $\lambda_{\mathrm{cap}}$ as the smaller of a KV limit and a prefill limit, each measured alone, overestimates
@@ -26,15 +28,15 @@ TTFT p90 is already 8.5\,s, and from 1.6 requests/s requests give up.
 4$\times$ for 300\,s, then 1$\times$), stock, gate and wm20 tie (49--50) and wm10 drops to 46. No fixed watermark is
 best in both settings.
 
-\paragraph{Thinking trace at 4$\times$: the arrivals decide.} With one arrival seed, wm20 leads (51) and the gate
-falls to stock's level (36). A second seed reverses the order (gate 42, stock 41, wm10 36, wm20 33). The change of
-arrivals moves an arm by up to 18 good requests, against one request of A/A noise. 
-Over five seeds per arm (Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}), wm20 has the most good requests on four seeds and the fewest on
+\paragraph{Thinking trace at 4$\times$: the arrivals change the winner.} With one arrival seed, wm20 leads (51) and the gate
+falls to stock's level (36). A second seed reverses the order (gate 42, stock 41, wm10 36, wm20 33). Over five seeds per arm (Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}), wm20 has the most good requests on four seeds and the fewest on
 the second; the gate is first on the second seed and last or tied last on the other four. Within one arm, the
 arrivals move good requests by 5 (stock) to 20 (wm20), against one request of A/A noise. The mean gaps between arms are
 smaller: against the gate, wm20 leads by 7.6 good requests and wm10 by 4.6, each on four seeds of five, but neither paired
-95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). Under heavy overload, then, the arrival pattern moves goodput more than the choice of policy, and five
-seeds are not enough to rank the arms.
+95\% interval excludes zero ($-5.3$ to $+20.5$ and $-3.7$ to $+12.9$). On one seed the arms differ by 5 (seed 4) to 17 (seed 3) good requests, about as much as one arm moves across
+seeds. At 4$\times$, then, changing only the arrivals changes which policy wins, and five seeds are not enough to
+rank the arms. This holds up to a 10\,s hold limit; from 20\,s, wm20 leads or ties on every seed
+(Appendix~\ref{app:limits}).
 
 \begin{table}[t]
 \centering

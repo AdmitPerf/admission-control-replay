@@ -1,0 +1,80 @@
+\section{Good requests at other hold limits}
+\label{app:limits}
+The 5\,s hold limit is a choice. Table~\ref{tab:limits} counts good requests again in every valid cell, from the saved
+per-request records, at limits of 2, 5, 10, 20 and 30\,s. \emph{Combined} uses the paper's hold: the wait to the first
+token plus the later pauses must be within the limit. \emph{Split} checks the first wait and the sum of the later pauses
+against the limit separately. The 5\,s combined column reproduces every count in the paper. Every saved record was present;
+no cell was estimated.
+
+On the thinking trace at 2.5$\times$ (vLLM), the gate stays ahead of stock by 3--5 good requests at every limit,
+combined or split. At 4$\times$, the leading arm changes with the arrival seed only at limits of 2 to 10\,s: on seed 2
+the gate leads and wm20 trails it by 4--10, while wm20 or wm10 leads or ties on the other seeds. From 20\,s up, wm20
+leads or ties on every seed (split at 20\,s, the gate leads seed 2 by one request, within the A/A noise), though the
+order of the other three arms still changes with the seed. Finding 2 therefore holds for limits up to 10\,s only.
+Checking the first wait and the pauses separately changes no count by more than 2 at limits up to 20\,s. At
+30\,s, the give-up limit, nearly every chat request that finished counts, so the chat counts jump to over 1{,}000, and
+splitting adds up to 19 (stock, chat 2.5$\times$).
+
+\begin{table}[ht]\centering\footnotesize
+\caption{Good requests in every valid cell at hold limits of 2--30\,s, with the hold combined (first wait plus later
+pauses) or split (each checked on its own). The 5\,s combined column is the paper's count.}
+\label{tab:limits}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lllll rrrrr rrrrr}\toprule
+ & & & & & \multicolumn{5}{c}{combined, limit (s)} & \multicolumn{5}{c}{split, limit (s)}\\
+\cmidrule(lr){6-10}\cmidrule(l){11-15}
+engine & trace & load & seed & arm & 2 & 5 & 10 & 20 & 30 & 2 & 5 & 10 & 20 & 30\\\midrule
+vLLM & think & 2.5$\times$ & 1 & stock & 45 & 47 & 47 & 48 & 50 & 45 & 47 & 47 & 49 & 50 \\
+vLLM & think & 2.5$\times$ & 1 & gate & 50 & 51 & 51 & 52 & 53 & 50 & 51 & 51 & 52 & 55 \\
+vLLM & think & 2.5$\times$ & 1 & wm10 & 49 & 51 & 53 & 57 & 62 & 49 & 51 & 53 & 57 & 62 \\
+vLLM & think & 2.5$\times$ & 1 & wm20 & 43 & 46 & 50 & 55 & 57 & 43 & 47 & 50 & 55 & 58 \\
+vLLM & think & 2.5$\times$ & 1 & known & 51 & 52 & 53 & 57 & 64 & 51 & 52 & 53 & 57 & 64 \\
+vLLM & think & 2.5$\times$ & 1 (A/A) & stock & 47 & 48 & 48 & 49 & 51 & 47 & 48 & 48 & 50 & 51 \\
+\midrule
+vLLM & think & 4$\times$ & 1 & stock & 34 & 36 & 38 & 43 & 46 & 34 & 37 & 38 & 43 & 48 \\
+vLLM & think & 4$\times$ & 1 & gate & 34 & 36 & 36 & 40 & 44 & 34 & 36 & 36 & 40 & 45 \\
+vLLM & think & 4$\times$ & 1 & wm10 & 42 & 47 & 49 & 51 & 56 & 43 & 47 & 49 & 51 & 56 \\
+vLLM & think & 4$\times$ & 1 & wm20 & 45 & 51 & 52 & 55 & 59 & 45 & 51 & 52 & 55 & 60 \\
+\cmidrule(l){1-15}
+vLLM & think & 4$\times$ & 2 & stock & 40 & 41 & 41 & 48 & 51 & 40 & 41 & 41 & 49 & 52 \\
+vLLM & think & 4$\times$ & 2 & gate & 41 & 42 & 42 & 52 & 58 & 41 & 42 & 42 & 53 & 60 \\
+vLLM & think & 4$\times$ & 2 & wm10 & 35 & 36 & 38 & 47 & 51 & 35 & 36 & 38 & 47 & 53 \\
+vLLM & think & 4$\times$ & 2 & wm20 & 31 & 33 & 38 & 52 & 60 & 31 & 33 & 38 & 52 & 60 \\
+\cmidrule(l){1-15}
+vLLM & think & 4$\times$ & 3 & stock & 37 & 40 & 43 & 45 & 47 & 37 & 40 & 43 & 45 & 47 \\
+vLLM & think & 4$\times$ & 3 & gate & 34 & 36 & 40 & 46 & 51 & 34 & 36 & 40 & 47 & 51 \\
+vLLM & think & 4$\times$ & 3 & wm10 & 39 & 42 & 44 & 48 & 49 & 39 & 42 & 44 & 48 & 49 \\
+vLLM & think & 4$\times$ & 3 & wm20 & 48 & 53 & 54 & 60 & 65 & 48 & 53 & 54 & 60 & 65 \\
+\cmidrule(l){1-15}
+vLLM & think & 4$\times$ & 4 & stock & 34 & 38 & 38 & 44 & 47 & 34 & 38 & 38 & 44 & 50 \\
+vLLM & think & 4$\times$ & 4 & gate & 35 & 38 & 40 & 42 & 52 & 35 & 38 & 40 & 42 & 53 \\
+vLLM & think & 4$\times$ & 4 & wm10 & 39 & 41 & 45 & 52 & 55 & 39 & 41 & 45 & 52 & 58 \\
+vLLM & think & 4$\times$ & 4 & wm20 & 38 & 43 & 52 & 55 & 63 & 38 & 43 & 52 & 55 & 63 \\
+\cmidrule(l){1-15}
+vLLM & think & 4$\times$ & 5 & stock & 37 & 41 & 45 & 47 & 49 & 37 & 41 & 45 & 47 & 51 \\
+vLLM & think & 4$\times$ & 5 & gate & 35 & 36 & 36 & 36 & 45 & 35 & 36 & 36 & 38 & 46 \\
+vLLM & think & 4$\times$ & 5 & wm10 & 42 & 45 & 47 & 49 & 52 & 42 & 45 & 47 & 49 & 52 \\
+vLLM & think & 4$\times$ & 5 & wm20 & 44 & 46 & 47 & 49 & 56 & 44 & 46 & 47 & 49 & 57 \\
+\midrule
+vLLM & think & surge & 1 & stock & 48 & 49 & 49 & 49 & 51 & 48 & 49 & 49 & 49 & 51 \\
+vLLM & think & surge & 1 & gate & 49 & 50 & 50 & 50 & 52 & 49 & 50 & 50 & 50 & 52 \\
+vLLM & think & surge & 1 & wm10 & 45 & 46 & 46 & 49 & 49 & 45 & 46 & 46 & 49 & 53 \\
+vLLM & think & surge & 1 & wm20 & 45 & 50 & 52 & 57 & 59 & 45 & 50 & 52 & 57 & 59 \\
+\midrule
+vLLM & chat & 2.5$\times$ & 1 & stock & 103 & 103 & 103 & 120 & 1203 & 103 & 103 & 104 & 120 & 1222 \\
+vLLM & chat & 2.5$\times$ & 1 & gate & 103 & 103 & 103 & 119 & 1247 & 103 & 103 & 103 & 119 & 1248 \\
+vLLM & chat & 2.5$\times$ & 1 & wm10 & 99 & 101 & 103 & 106 & 1222 & 99 & 101 & 103 & 106 & 1222 \\
+vLLM & chat & 2.5$\times$ & 1 & wm20 & 81 & 85 & 92 & 103 & 1281 & 81 & 85 & 92 & 103 & 1281 \\
+\midrule
+vLLM & chat & 4$\times$ & 1 & stock & 71 & 96 & 97 & 104 & 1047 & 71 & 96 & 97 & 104 & 1058 \\
+vLLM & chat & 4$\times$ & 1 & gate & 62 & 96 & 96 & 103 & 1108 & 63 & 96 & 97 & 103 & 1109 \\
+vLLM & chat & 4$\times$ & 1 & wm10 & 62 & 86 & 86 & 103 & 1172 & 62 & 86 & 86 & 103 & 1172 \\
+vLLM & chat & 4$\times$ & 1 & wm20 & 74 & 75 & 75 & 97 & 1365 & 74 & 75 & 75 & 97 & 1365 \\
+\midrule
+SGLang & think & 2.5$\times$ & 1 & stock & 48 & 49 & 50 & 52 & 57 & 48 & 49 & 50 & 52 & 59 \\
+SGLang & think & 2.5$\times$ & 1 & gate & 48 & 49 & 50 & 52 & 56 & 48 & 49 & 50 & 53 & 58 \\
+SGLang & think & 2.5$\times$ & 1 & wm10 & 49 & 50 & 50 & 52 & 56 & 49 & 50 & 50 & 52 & 56 \\
+SGLang & think & 2.5$\times$ & 1 & known & 49 & 50 & 51 & 58 & 66 & 49 & 50 & 51 & 58 & 66 \\
+SGLang & think & 2.5$\times$ & 1 (A/A) & stock & 48 & 49 & 50 & 53 & 57 & 48 & 49 & 50 & 53 & 57 \\
+\bottomrule\end{tabular}
+\end{table}
