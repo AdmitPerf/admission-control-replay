@@ -6,9 +6,9 @@ request is \emph{good} if its hold is at most 5\,s. Two findings follow. First, 
 work. Stock vLLM spends \mbox{2.3--4.2\%} of GPU time rebuilding and SGLang under 0.3\%, yet stock vLLM's p99 hold is 216\,s
 at 2.5$\times$ capacity and 447--475\,s at 4$\times$. At 2.5$\times$, a goodput rule based on mean time per output token
 hides these pauses and ranks stock above a gate that limits rebuild work (67 to 63 good requests); scoring by hold
-reverses the order (gate 51, stock 47). Second, under heavy overload the arrival pattern decides more than the policy
-does: at 4$\times$, five random arrival sequences move each policy by 5--20 good requests, against one request of
-noise when a run is repeated with the same arrivals, and reorder the policies. For someone choosing a policy, this means scoring it on hold and testing it on several
+reverses the order (gate 51, stock 47). Second, at 4$\times$, changing only the arrivals changes which policy wins: over five random arrival sequences the
+leading policy changes, the gaps between policies on one sequence (5--17 good requests) are about as large as the
+movement of one policy across sequences (5--20), and a repeat with the same arrivals moves by one request. For someone choosing a policy, this means scoring it on hold and testing it on several
 arrival patterns before trusting it on new traffic. We release the replay harness and offline hold-time scorer in an anonymous repository.
 \end{abstract}
 
@@ -34,9 +34,10 @@ pass; SGLang spends under 0.3\%. Yet stock vLLM's p99 hold is 216\,s at 2.5$\tim
 rule based on mean time per output token averages these pauses away and ranks stock above the gate (67 to 63 good
 requests); scoring by hold reverses the order (gate 51, stock 47). A policy should
 protect hold time.
-\item \textbf{Under heavy overload, the arrival pattern decides more than the policy does.} At 4$\times$, five arrival
-seeds move each arm by 5--20 good requests, against one request of noise when a run is repeated with identical arrivals
-(an A/A repeat), and reorder the arms: the gate is first on one seed and last or tied last on the other four. No paired
+\item \textbf{At 4$\times$, changing only the arrivals changes which policy wins.} Over five arrival seeds the gate
+is first on one seed and last or tied last on the other four, and wm20 is first on those four and last on the fifth.
+On one seed the arms differ by 5--17 good requests; across seeds one arm moves by 5--20, against one request of noise
+when a run is repeated with identical arrivals (an A/A repeat). No paired
 95\% interval between two arms excludes zero, and the gate spends more than its own budget of $\alpha = 1\%$ of GPU
 time on every seed (1.05--1.77\%). A policy tuned on one traffic shape should not be trusted on another.
 \end{itemize}
@@ -154,7 +155,7 @@ explanation of the gate's overshoot at 4$\times$ is not yet tested directly.
 On modern engines, rebuild work is a small share of GPU time: \mbox{2.3--4.2\%} for stock vLLM and under 0.3\% on SGLang. What
 users feel is the wait, which reaches minutes at p99 and takes a different form on each engine. A policy should
 therefore be judged by hold, counting the engine's queue and the requests that give up, not by the work it saves.
-Under heavy overload the arrival pattern moves results more than the choice of policy, so a policy tuned on one
+At 4$\times$, changing only the arrivals changes which policy wins, so a policy tuned on one
 traffic shape should be tested on several before it is trusted on another, and its capacity should be measured rather
 than derived.
 
@@ -172,4 +173,5 @@ checked against the scored run outputs.
 \section{Full cell table}
 \label{app:table}
 \input{../appendix_table.tex}
+\input{../appendix_limits.tex}
 
